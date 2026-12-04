@@ -1,0 +1,166 @@
+<x-app-layout>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-extrabold text-navy tracking-tight">Supplies Management</h1>
+            <p class="text-xs text-gray-400 mt-1">
+                Stok bahan pasokan laundry 
+            </p>
+        </div>
+    </div>
+
+    @if (session('success'))
+        <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-semibold flex items-center justify-between animate-card-entry">
+            <span>{{ session('success') }}</span>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 font-bold">✕</button>
+        </div>
+    @endif
+
+    <div class="grid grid-cols-1 {{ auth()->user()->role == 'owner' ? 'lg:grid-cols-3' : '' }} gap-8">
+        @if(auth()->user()->role == 'owner')
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
+            <h2 class="text-base font-bold text-navy mb-4">Tambah Stok Bahan Baru</h2>
+
+            <form action="{{ route('supplies.store') }}" method="POST" class="space-y-4" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
+                @csrf
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Bahan</label>
+                    <input type="text" name="nama_bahan" value="{{ old('nama_bahan') }}" placeholder="Contoh: Detergent Liquid" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Jumlah Stok</label>
+                    <input type="number" name="stok" value="{{ old('stok') }}" placeholder="20" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Satuan</label>
+                    <input type="text" name="satuan" value="{{ old('satuan') }}" placeholder="pcs / ml / kg" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                </div>
+
+                <button type="submit" class="btn-motion w-full py-3 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
+                    Simpan Stok Bahan
+                </button>
+            </form>
+        </div>
+        @endif
+
+        <div class="{{ auth()->user()->role == 'owner' ? 'lg:col-span-2' : 'w-full' }} animate-card-entry">
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-navy">Supply List</h2>
+                        <p class="text-[11px] text-gray-400">Total {{ $supplies->count() }} jenis bahan terdaftar</p>
+                    </div>
+                </div>
+
+                <div class="max-h-[320px] overflow-y-auto overflow-x-hidden custom-scrollbar" data-lenis-prevent>
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 bg-offwhite border-b border-gray-100 text-[11px] uppercase tracking-wider text-gray-400 font-bold z-10">
+                            <tr>
+                                <th class="py-3.5 px-6">NAMA BAHAN</th>
+                                <th class="py-3.5 px-6">SISA STOK</th>
+                                <th class="py-3.5 px-6">STATUS PERINGATAN</th>
+                                <th class="py-3.5 px-6 text-center">AKSI / UPDATE</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+                            @forelse($supplies as $index => $s)
+                                <tr class="hover:bg-offwhite/70 transition-all duration-200 group" style="animation: cardEntry 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; animation-delay: {{ $index * 0.05 }}s;">
+                                    <td class="py-3.5 px-6 font-bold text-navy group-hover:text-indigo-600 transition-colors">
+                                        {{ $s->nama_tampil }}
+                                    </td>
+
+                                    <td class="py-3.5 px-6">
+                                        <span class="font-extrabold text-navy text-xs">
+                                            {{ $s->stok }} <span class="text-[10px] text-gray-400 font-semibold">{{ $s->satuan }}</span>
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-6">
+                                        @if($s->stok <= 5)
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 animate-pulse">
+                                                ⚠ Stok Menipis
+                                            </span>
+                                        @else
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                                ✓ Aman
+                                            </span>
+                                        @endif
+                                    </td>
+
+                                    <td class="py-3.5 px-6 text-center">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <button onclick="openEditModal('{{ $s->id }}', '{{ addslashes($s->nama_tampil) }}', '{{ $s->stok }}')" class="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-xl text-[11px] font-bold transition-all shadow-sm">
+                                                Edit Stok
+                                            </button>
+
+                                            @if(auth()->user()->role == 'owner')
+                                            <form action="{{ route('supplies.destroy', $s->id) }}" method="POST" onsubmit="return confirm('Yakin menghapus bahan ini?')" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition-all">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-10 text-center text-gray-400 text-xs">Belum ada data stok pasokan.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <div id="modalEditStok" class="hidden fixed inset-0 z-50 bg-navy/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl border border-lavender/40 animate-card-entry">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-bold text-navy" id="modalTitle">Update Stok Bahan</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-navy font-bold text-sm">✕</button>
+            </div>
+
+            <form id="formEditStok" method="POST" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Jumlah Stok Baru</label>
+                    <input type="number" id="inputModalStok" name="stok" min="0" class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold text-navy focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40" required>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="w-1/2 py-2.5 bg-slate-100 text-navy font-bold rounded-xl text-xs hover:bg-slate-200 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="w-1/2 py-2.5 bg-navy text-white font-bold rounded-xl text-xs hover:bg-slate-800 transition shadow-sm">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(id, nama, stokCurrent) {
+            document.getElementById('modalTitle').textContent = 'Update Stok: ' + nama;
+            document.getElementById('inputModalStok').value = stokCurrent;
+            
+            const form = document.getElementById('formEditStok');
+            form.action = '/supplies/' + id;
+
+            document.getElementById('modalEditStok').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('modalEditStok').classList.add('hidden');
+        }
+    </script>
+</x-app-layout>

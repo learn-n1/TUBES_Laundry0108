@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Supply;
+use Illuminate\Http\Request;
+
+class SupplyController extends Controller
+{
+    private function authorizeRead()
+    {
+        if (! in_array(auth()->user()->role, ['owner', 'karyawan'])) {
+            abort(403, 'Akses Ditolak: Anda tidak memiliki izin melihat stok bahan.');
+        }
+    }
+
+    private function authorizeWrite()
+    {
+        if (auth()->user()->role !== 'owner') {
+            abort(403, 'Akses Ditolak: Hanya Owner yang dapat mengelola stok bahan.');
+        }
+    }
+
+    public function index()
+    {
+        $this->authorizeRead();
+
+        $supplies = Supply::latest()->get();
+
+        return view('supplies.index', compact('supplies'));
+    }
+
+    public function store(Request $request)
+    {
+        $this->authorizeWrite();
+
+        $request->validate([
+            'nama_bahan' => 'required|string|max:255',
+            'stok' => 'required|numeric',
+            'satuan' => 'required|string|max:50',
+        ]);
+
+        Supply::create([
+            'nama_bahan' => $request->nama_bahan,
+            'stok' => $request->stok,
+            'satuan' => $request->satuan,
+        ]);
+
+        return redirect()->back()->with('success', 'Bahan berhasil ditambahkan');
+    }
+
+    public function update(Request $request, $id)
+    {
+        $this->authorizeWrite();
+
+        $supply = Supply::findOrFail($id);
+        $supply->update($request->all());
+
+        return redirect()->back()->with('success', 'Bahan berhasil diperbarui');
+    }
+
+    public function destroy($id)
+    {
+        $this->authorizeWrite();
+
+        $supply = Supply::findOrFail($id);
+        $supply->delete();
+
+        return redirect()->back()->with('success', 'Bahan berhasil dihapus');
+    }
+}
