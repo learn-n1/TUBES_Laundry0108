@@ -43,7 +43,7 @@ Ikuti langkah-langkah berikut untuk menjalankan proyek di lingkungan lokal:
 
 Clone Repositori
 ```bash
-git clone [https://github.com/USERNAME_GITHUB_KAMU/NAMA_REPO_KAMU.git](https://github.com/USERNAME_GITHUB_KAMU/NAMA_REPO_KAMU.git)
+git clone https://github.com/learn-n1/TUBES_Laundry0108.git
 cd NAMA_REPO_KAMU
 
 composer install
