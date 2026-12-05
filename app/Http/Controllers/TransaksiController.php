@@ -197,6 +197,7 @@ class TransaksiController extends Controller
     public function cetakStruk($id)
     {
         $transaksi = Transaksi::with(['pelanggan', 'layanan', 'user'])->findOrFail($id);
+
         return view('transaksi.cetak', compact('transaksi'));
     }
 
