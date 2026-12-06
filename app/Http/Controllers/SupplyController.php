@@ -50,14 +50,22 @@ class SupplyController extends Controller
     }
 
     public function update(Request $request, $id)
-    {
-        $this->authorizeWrite();
-
-        $supply = Supply::findOrFail($id);
-        $supply->update($request->all());
-
-        return redirect()->back()->with('success', 'Bahan berhasil diperbarui');
+{
+    $userRole = strtolower(auth()->user()->role);
+    if (!in_array($userRole, ['owner', 'karyawan', 'admin'])) {
+        abort(403, 'Akses Ditolak: Anda tidak memiliki hak akses.');
     }
+
+    $stokBaru = $request->input('stok') ?? $request->input('jumlah');
+
+    $supply = Supply::findOrFail($id);
+    
+    $supply->stok = $stokBaru; 
+    $supply->save();
+
+    return redirect()->route('supplies.index')
+        ->with('success', 'Stok bahan berhasil diperbarui!');
+}
 
     public function destroy($id)
     {

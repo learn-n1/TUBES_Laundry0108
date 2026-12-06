@@ -13,6 +13,12 @@
         </div>
     @endif
 
+@if (session('error'))
+    <div class="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+        {{ session('error') }}
+    </div>
+@endif
+
     <div class="grid grid-cols-1 {{ auth()->user()->role == 'karyawan' ? 'lg:grid-cols-3' : '' }} gap-8">
 
         @if(auth()->user()->role == 'karyawan')
@@ -22,19 +28,60 @@
             <form action="{{ route('pelanggan.store') }}" method="POST" class="space-y-4" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Pelanggan</label>
-                    <input type="text" name="nama" value="{{ old('nama') }}" placeholder="Masukkan nama..." class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
-                </div>
+        <label for="nama" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Pelanggan</label>
+        <input type="text" 
+               id="nama" 
+               name="nama" 
+               value="{{ old('nama') }}" 
+               placeholder="Masukkan nama..."
+               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+               required>
+        @error('nama')
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp</label>
-                    <input type="text" name="no_hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
-                </div>
+        <label for="no_hp" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp</label>
+        <input type="tel" 
+               id="no_hp" 
+               name="no_hp" 
+               value="{{ old('no_hp') }}" 
+               placeholder="08..."
+               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+               required>
+        @error('no_hp')
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Alamat </label>
-                    <textarea name="alamat" rows="2" placeholder="Alamat rumah..." class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all">{{ old('alamat') }}</textarea>
-                </div>
+        <label for="email" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Pelanggan</label>
+        <input type="email" 
+               id="email" 
+               name="email" 
+               value="{{ old('email') }}" 
+               placeholder="username@gmail.com"
+               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+               required>
+        @error('email')
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
+                <div>
+        <label for="alamat" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Alamat</label>
+        <textarea id="alamat" 
+                  name="alamat" 
+                  rows="3" 
+                  placeholder="Alamat rumah..."
+                  class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
+                  required>{{ old('alamat') }}</textarea>
+        @error('alamat')
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
 
                 <button type="submit" class="btn-motion w-full py-3 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
                     Simpan Pelanggan

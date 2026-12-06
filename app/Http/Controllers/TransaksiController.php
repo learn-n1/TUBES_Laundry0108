@@ -202,11 +202,16 @@ class TransaksiController extends Controller
     }
 
     public function destroy($id)
-    {
-        $transaksi = Transaksi::findOrFail($id);
-        $kode = $transaksi->kode_transaksi;
-        $transaksi->delete();
-
-        return redirect()->route('transaksi.index')->with('success', "Pesanan #{$kode} berhasil dibatalkan!");
+{
+    $userRole = strtolower(auth()->user()->role);
+    if (!in_array($userRole, ['owner', 'karyawan'])) {
+        abort(403, 'Akses Ditolak.');
     }
+
+    $transaksi = Transaksi::findOrFail($id);
+    $transaksi->delete();
+
+    return redirect()->route('transaksi.index')
+        ->with('success', 'Transaksi berhasil dihapus.');
+}
 }

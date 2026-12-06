@@ -9,12 +9,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pelanggans', function (Blueprint $table) {
-            $table->id();
-            $table->string('nama');
-            $table->string('no_hp');
-            $table->text('alamat')->nullable();
-            $table->timestamps();
-        });
+    $table->id();
+    $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+    $table->string('nama');
+    $table->string('no_hp');
+    $table->text('alamat');
+    $table->timestamps();
+});
     }
 
     public function down(): void

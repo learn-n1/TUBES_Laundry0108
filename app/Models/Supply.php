@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 class Supply extends Model
 {
     use HasFactory;
+    protected $fillable = [
+        'nama_bahan',
+        'stok',
+        'satuan',
+        'min_stok',
+    ];
 
     protected $table = 'supplies';
 

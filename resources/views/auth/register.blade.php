@@ -76,11 +76,19 @@
                 </div>
 
                 <div>
-                    <label for="no_hp" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nomor HP / WhatsApp</label>
-                    <input id="no_hp" type="text" name="no_hp" value="{{ old('no_hp') }}" required
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-slate-900 focus:outline-none"
-                            placeholder="081234567890">
-                </div>
+    <label for="no_hp" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp</label>
+    <input type="tel" 
+           id="no_hp" 
+           name="no_hp" 
+           value="{{ old('no_hp') }}" 
+           placeholder="08.."
+           oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+           class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+           required>
+    @error('no_hp')
+        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+    @enderror
+</div>
 
                 <div>
                     <label for="alamat" class="block text-xs font-bold text-slate-700 uppercase mb-1">Alamat Lengkap</label>

@@ -23,13 +23,16 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:255', 'unique:'.User::class],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'no_hp' => ['required', 'string', 'max:20'],
-            'alamat' => ['required', 'string'],
-        ]);
+        'name'     => ['required', 'string', 'max:255'],
+        'username' => ['required', 'string', 'max:255', 'unique:users,username'],
+        'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+        'no_hp'    => ['required', 'numeric', 'digits_between:10,14'],
+        'alamat'   => ['required', 'string'],
+        'password' => ['required', 'confirmed', Rules\Password::defaults()],
+    ], [
+        'no_hp.numeric'        => 'Nomor HP wajib berupa angka.',
+        'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 hingga 14 digit.',
+    ]);
 
         $user = User::create([
             'name' => $request->name,
