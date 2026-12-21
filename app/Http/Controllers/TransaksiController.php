@@ -175,13 +175,16 @@ if (strtolower(auth()->user()->role) === 'owner') {
             'tgl_estimasi_selesai' => $tglEstimasi,
         ]);
 
-        ActivityLog::record(
-    'tambah',
-    'Orders',
-    "Menambahkan transaksi baru {$transaksi->kode_transaksi} untuk {$namaPelanggan}"
-);
+        $namaPelanggan = $transaksi->pelanggan?->nama ?? 'Pelanggan';
 
-        return redirect()->route('transaksi.show', $transaksi->id)->with('success', "Transaksi #{$kodeTrx} berhasil dibuat!");
+        ActivityLog::record(
+            'tambah',
+            'Orders',
+            "Menambahkan transaksi baru {$transaksi->kode_transaksi} untuk {$namaPelanggan}"
+        );
+
+        return redirect()->route('transaksi.show', $transaksi->id)
+            ->with('success', "Transaksi #{$transaksi->kode_transaksi} berhasil dibuat!");
     }
 
     public function show($id)
