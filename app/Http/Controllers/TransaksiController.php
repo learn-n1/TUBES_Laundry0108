@@ -267,16 +267,17 @@ if (strtolower(auth()->user()->role) === 'owner') {
         abort(403, 'Akses Ditolak.');
     }
 
-    $transaksi = Transaksi::findOrFail($id);
-    $transaksi->delete();
+    $kode = $transaksi->kode_transaksi ?? ('#' . $transaksi->id);
 
-    ActivityLog::record(
-    'hapus',
-    'Orders',
-    "Menghapus transaksi {$kode}"
-);
+        $transaksi->delete();
 
-    return redirect()->route('transaksi.index')
-        ->with('success', 'Transaksi berhasil dihapus.');
+        ActivityLog::record(
+            'hapus',
+            'Orders',
+            "Menghapus transaksi {$kode}"
+        );
+
+        return redirect()->route('transaksi.index')
+            ->with('success', 'Transaksi berhasil dihapus.');
 }
 }
