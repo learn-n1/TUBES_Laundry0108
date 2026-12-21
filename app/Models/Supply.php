@@ -8,24 +8,20 @@ use Illuminate\Database\Eloquent\Model;
 class Supply extends Model
 {
     use HasFactory;
-    protected $fillable = [
-        'nama_bahan',
-        'stok',
-        'satuan',
-        'min_stok',
-    ];
 
     protected $table = 'supplies';
 
-    protected $guarded = [];
+    protected $fillable = [
+        'nama_barang',
+        'stok',
+        'satuan',
+        'stok_minimal',
+        'stok_maksimal',
+    ];
 
     public function getNamaTampilAttribute()
     {
-        return $this->attributes['nama_bahan']
-            ?? $this->attributes['nama']
-            ?? $this->attributes['nama_barang']
-            ?? $this->attributes['nama_item']
-            ?? $this->attributes['name']
+        return $this->attributes['nama_barang']
             ?? ('Bahan Pasokan #'.$this->id);
     }
 }
