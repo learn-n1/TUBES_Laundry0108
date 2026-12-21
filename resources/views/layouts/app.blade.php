@@ -300,7 +300,7 @@
                                 <div class="min-w-0">
                                     <div class="text-xs font-bold text-navy truncate">{{ auth()->user()->name }}</div>
                                     <span class="inline-block mt-0.5 px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[10px] font-extrabold rounded-md uppercase">
-                                        Peran: {{ $roleLabel }}
+                                        {{ $roleLabel }}
                                     </span>
                                 </div>
                             </div>
