@@ -30,14 +30,22 @@
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-extrabold text-navy tracking-tight">Buat Transaksi Baru</h1>
-            <p class="text-xs text-gray-400 mt-1">Input orderan cucian masuk dari pelanggan (Kasir Operasional)</p>
+            <p class="text-xs text-gray-400 mt-1">Catat pesanan cucian masuk dari pelanggan (Kasir Operasional)</p>
         </div>
         <a href="{{ route('transaksi.index') }}" class="btn-motion px-4 py-2 bg-slate-100 text-navy rounded-xl text-xs font-bold hover:bg-slate-200 transition">
-            ← Kembali ke Orders
+            ← Kembali ke Pesanan
         </a>
     </div>
 
     <div class="max-w-2xl bg-white p-7 rounded-3xl shadow-sm border border-gray-100 animate-card-entry">
+        @if ($errors->any())
+            <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold space-y-1">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
         <form action="{{ route('transaksi.store') }}" method="POST" class="space-y-5" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Memproses...'; btn.classList.add('opacity-50'); }, 10);">
             @csrf
 
@@ -74,8 +82,8 @@
                 <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Estimasi Selesai</label>
                     <div class="relative">
-                        <input type="text" id="estimasiInput" name="tgl_estimasi_selesai" placeholder="Pilih tanggal..." class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold text-navy focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 cursor-pointer transition-all">
-                        <span class="absolute right-3 top-3 text-[9px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded font-extrabold pointer-events-none">MANUAL / AUTO</span>
+                        <input type="text" id="estimasiInput" name="tgl_estimasi_selesai" value="{{ old('tgl_estimasi_selesai') }}" placeholder="Pilih tanggal..." class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold text-navy focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 cursor-pointer transition-all">
+                        <span class="absolute right-3 top-3 text-[9px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded font-extrabold pointer-events-none">MANUAL / OTOMATIS</span>
                     </div>
                 </div>
             </div>
@@ -91,7 +99,7 @@
                     <div id="totalPreview" class="text-xl font-extrabold tracking-tight mt-0.5">Rp0</div>
                 </div>
                 <button type="submit" class="btn-motion px-5 py-3 bg-white text-navy font-extrabold rounded-xl text-xs hover:bg-offwhite transition shadow-sm">
-                    Simpan Order & Struk
+                    Simpan Pesanan &amp; Struk
                 </button>
             </div>
         </form>

@@ -1,93 +1,93 @@
 <x-app-layout>
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-extrabold text-navy tracking-tight">Customers Data</h1>
-            <p class="text-xs text-gray-400 mt-1">Data master pelanggan laundry </p>
+            <h1 class="text-2xl font-extrabold text-navy tracking-tight">Data Pelanggan</h1>
+            <p class="text-xs text-gray-400 mt-1">Data master pelanggan laundry</p>
         </div>
     </div>
 
     @if (session('success'))
         <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-semibold flex items-center justify-between animate-card-entry">
             <span>{{ session('success') }}</span>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 font-bold">✕</button>
+            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 font-bold">✕</button>
         </div>
     @endif
 
-@if (session('error'))
-    <div class="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-        {{ session('error') }}
-    </div>
-@endif
+    @if (session('error'))
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between animate-card-entry">
+            <span>{{ session('error') }}</span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 font-bold">✕</button>
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 {{ auth()->user()->role == 'karyawan' ? 'lg:grid-cols-3' : '' }} gap-8">
-
         @if(auth()->user()->role == 'karyawan')
-        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
-            <h2 class="text-base font-bold text-navy mb-4">Tambah Pelanggan Baru</h2>
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
+                <h2 class="text-base font-bold text-navy mb-4">Tambah Pelanggan Baru</h2>
 
-            <form action="{{ route('pelanggan.store') }}" method="POST" class="space-y-4" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
-                @csrf
-                <div>
-        <label for="nama" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Pelanggan</label>
-        <input type="text" 
-               id="nama" 
-               name="nama" 
-               value="{{ old('nama') }}" 
-               placeholder="Masukkan nama..."
-               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
-               required>
-        @error('nama')
-            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+                <form action="{{ route('pelanggan.store') }}" method="POST" class="space-y-4" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
+                    @csrf
+                    <div>
+                        <label for="nama" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Pelanggan</label>
+                        <input type="text"
+                               id="nama"
+                               name="nama"
+                               value="{{ old('nama') }}"
+                               placeholder="Masukkan nama..."
+                               class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all"
+                               required>
+                        @error('nama')
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-        <label for="no_hp" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp</label>
-        <input type="tel" 
-               id="no_hp" 
-               name="no_hp" 
-               value="{{ old('no_hp') }}" 
-               placeholder="08..."
-               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
-               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
-               required>
-        @error('no_hp')
-            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+                    <div>
+                        <label for="no_hp" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp</label>
+                        <input type="tel"
+                               id="no_hp"
+                               name="no_hp"
+                               value="{{ old('no_hp') }}"
+                               placeholder="08xxxxxxxxxx"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                               class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all"
+                               required>
+                        @error('no_hp')
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-        <label for="email" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Pelanggan</label>
-        <input type="email" 
-               id="email" 
-               name="email" 
-               value="{{ old('email') }}" 
-               placeholder="username@gmail.com"
-               class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
-               required>
-        @error('email')
-            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+                    <div>
+                        <label for="email" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Pelanggan</label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               value="{{ old('email') }}"
+                               placeholder="nama@email.com"
+                               class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all"
+                               required>
+                        @error('email')
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <div>
-        <label for="alamat" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Alamat</label>
-        <textarea id="alamat" 
-                  name="alamat" 
-                  rows="3" 
-                  placeholder="Alamat rumah..."
-                  class="w-full px-4 py-3 rounded-2xl bg-gray-50 border-0 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
-                  required>{{ old('alamat') }}</textarea>
-        @error('alamat')
-            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-        @enderror
-    </div>
+                    <div>
+                        <label for="alamat" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Alamat</label>
+                        <textarea id="alamat"
+                                  name="alamat"
+                                  rows="3"
+                                  placeholder="Alamat rumah..."
+                                  class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all resize-none"
+                                  required>{{ old('alamat') }}</textarea>
+                        @error('alamat')
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                <button type="submit" class="btn-motion w-full py-3 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
-                    Simpan Pelanggan
-                </button>
-            </form>
-        </div>
+                    <button type="submit" class="btn-motion w-full py-3 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
+                        Simpan Pelanggan
+                    </button>
+                </form>
+            </div>
         @endif
 
         <div class="{{ auth()->user()->role == 'karyawan' ? 'lg:col-span-2' : 'w-full' }} space-y-4 animate-card-entry">
@@ -101,15 +101,15 @@
             </div>
 
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                <div class="max-h-[320px] overflow-y-auto overflow-x-hidden custom-scrollbar" data-lenis-prevent>
+                <div class="max-h-[320px] overflow-y-auto overflow-x-auto custom-scrollbar" data-lenis-prevent>
                     <table class="w-full text-left border-collapse">
                         <thead class="sticky top-0 bg-offwhite border-b border-gray-100 text-[11px] uppercase tracking-wider text-gray-400 font-bold z-10">
                             <tr>
-                                <th class="py-3.5 px-6">Nama</th>
-                                <th class="py-3.5 px-6">No. HP</th>
-                                <th class="py-3.5 px-6">Alamat</th>
+                                <th class="py-3.5 px-6">NAMA</th>
+                                <th class="py-3.5 px-6">NO. HP</th>
+                                <th class="py-3.5 px-6">ALAMAT</th>
                                 @if(auth()->user()->role == 'karyawan')
-                                <th class="py-3.5 px-6 text-center">Aksi</th>
+                                    <th class="py-3.5 px-6 text-center">AKSI</th>
                                 @endif
                             </tr>
                         </thead>
@@ -120,20 +120,20 @@
                                     <td class="py-3.5 px-6 font-bold text-blue-600">{{ $p->no_hp }}</td>
                                     <td class="py-3.5 px-6 text-gray-500 max-w-xs truncate">{{ $p->alamat ?? '-' }}</td>
                                     @if(auth()->user()->role == 'karyawan')
-                                    <td class="py-3.5 px-6 text-center">
-                                        <form action="{{ route('pelanggan.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?')" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </td>
+                                        <td class="py-3.5 px-6 text-center">
+                                            <form action="{{ route('pelanggan.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?')" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </td>
                                     @endif
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="py-10 text-center text-gray-400 text-xs">Belum ada data pelanggan.</td>
+                                    <td colspan="{{ auth()->user()->role == 'karyawan' ? 4 : 3 }}" class="py-10 text-center text-gray-400 text-xs">Belum ada data pelanggan.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -141,12 +141,11 @@
                 </div>
 
                 @if($pelanggan->hasPages())
-                <div class="p-3 border-t border-gray-100">
-                    {{ $pelanggan->links() }}
-                </div>
+                    <div class="p-3 border-t border-gray-100">
+                        {{ $pelanggan->links() }}
+                    </div>
                 @endif
             </div>
         </div>
-
     </div>
 </x-app-layout>

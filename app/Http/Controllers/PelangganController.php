@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
 use App\Models\Transaksi;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,12 @@ class PelangganController extends Controller
         ]);
     });
 
+    ActivityLog::record(
+    'tambah',
+    'Customers',
+    "Mendaftarkan pelanggan baru: {$request->nama}"
+);
+
     return redirect()->route('pelanggan.index')
         ->with('success', 'Pelanggan berhasil ditambahkan. Akun login dibuat otomatis (Password: password).');
 }
@@ -77,8 +84,16 @@ class PelangganController extends Controller
 {
     $pelanggan = Pelanggan::findOrFail($id);
 
-    
     $adaTransaksi = Transaksi::where('pelanggan_id', $id)->exists();
+
+    $namaPelanggan = $pelanggan->nama;
+$pelanggan->delete();
+
+ActivityLog::record(
+    'hapus',
+    'Customers',
+    "Menghapus data pelanggan: {$namaPelanggan}"
+);
 
     if ($adaTransaksi) {
         return redirect()->route('pelanggan.index')

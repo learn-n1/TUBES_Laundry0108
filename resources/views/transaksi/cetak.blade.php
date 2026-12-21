@@ -23,7 +23,7 @@
         .text-right { text-align: right; }
         .font-bold { font-weight: bold; }
         .text-lg { font-size: 14px; }
-        
+
         .divider {
             border-bottom: 1px dashed #000;
             margin: 6px 0;
@@ -65,8 +65,8 @@
     </div>
 
     <div class="text-center">
-        <div class="font-bold text-lg">LAUNDRY MANAGEMENT</div>
-        <div>Clean, Fresh & Express</div>
+        <div class="font-bold text-lg">{{ strtoupper(config('app.name', 'Sistem Laundry')) }}</div>
+        <div>Bersih, Wangi &amp; Cepat</div>
         <div>Jl. Minangkabau No. 12, Jakarta</div>
         <div>Telp/WA: 0812-3456-7890</div>
     </div>
@@ -109,7 +109,7 @@
     </table>
 
     @if($transaksi->catatan)
-        <div style="font-size: 10px; font-style: italic;">Note: {{ $transaksi->catatan }}</div>
+        <div style="font-size: 10px; font-style: italic;">Catatan: {{ $transaksi->catatan }}</div>
     @endif
 
     <div class="divider"></div>

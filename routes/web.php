@@ -14,7 +14,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/transaksi/{id}/struk', [TransaksiController::class, 'cetakStruk'])->name('transaksi.struk');
+
     Route::get('/dashboard', [TransaksiController::class, 'dashboard'])->name('dashboard');
 
     Route::middleware(['role:owner'])->group(function () {
@@ -27,14 +27,12 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('/supplies', [SupplyController::class, 'store'])->name('supplies.store');
         Route::delete('/supplies/{supply}', [SupplyController::class, 'destroy'])->name('supplies.destroy');
-        Route::resource('supplies', SupplyController::class);
-
     });
 
     Route::middleware(['role:karyawan'])->group(function () {
         Route::get('/transaksi/create', [TransaksiController::class, 'create'])->name('transaksi.create');
         Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
-        Route::get('/transaksi/{id}/cetak', [TransaksiController::class, 'cetakStruk'])->name('transaksi.cetak');
+
         Route::patch('/transaksi/{id}/status', [TransaksiController::class, 'updateStatus'])->name('transaksi.updateStatus');
         Route::put('/transaksi/{id}/status', [TransaksiController::class, 'updateStatus'])->name('transaksi.update-status');
 
@@ -46,8 +44,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
         Route::get('/layanan', [LayananController::class, 'index'])->name('layanan.index');
         Route::get('/supplies', [SupplyController::class, 'index'])->name('supplies.index');
-        Route::put('/supplies/{supply}', [SupplyController::class, 'update'])->name('supplies.update');
+        Route::match(['put', 'patch'], '/supplies/{supply}', [SupplyController::class, 'update'])->name('supplies.update');
         Route::delete('/transaksi/{transaksi}', [TransaksiController::class, 'destroy'])->name('transaksi.destroy');
+        Route::get('/transaksi/{id}/cetak', [TransaksiController::class, 'cetakStruk'])->name('transaksi.cetak');
+        Route::get('/transaksi/{id}/struk', [TransaksiController::class, 'cetakStruk'])->name('transaksi.struk');
     });
 
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');

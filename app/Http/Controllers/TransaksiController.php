@@ -6,6 +6,7 @@ use App\Models\Layanan;
 use App\Models\Pelanggan;
 use App\Models\Supply;
 use App\Models\Transaksi;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class TransaksiController extends Controller
@@ -55,6 +56,26 @@ class TransaksiController extends Controller
         $supplies = Supply::latest()->get();
         $suppliesLimitCount = $supplies->filter(fn ($s) => $s->stok <= 5)->count();
 
+        $activityLogs = collect();
+
+if (strtolower(auth()->user()->role) === 'owner') {
+    $logModule = request()->input('log_module');
+    $logFrom = request()->input('log_from');
+    $logTo = request()->input('log_to');
+
+    if ($logFrom && $logTo && $logFrom > $logTo) {
+        [$logFrom, $logTo] = [$logTo, $logFrom];
+    }
+
+    $activityLogs = ActivityLog::with('user')
+        ->when($logModule, fn ($query) => $query->where('module', $logModule))
+        ->when($logFrom, fn ($query) => $query->whereDate('created_at', '>=', $logFrom))
+        ->when($logTo, fn ($query) => $query->whereDate('created_at', '<=', $logTo))
+        ->latest()
+        ->take(50)
+        ->get();
+}
+
         return view('dashboard', compact(
             'transaksiTerbaru',
             'totalTransaksi',
@@ -75,7 +96,8 @@ class TransaksiController extends Controller
             'chartPercentage',
             'supplies',
             'suppliesLimitCount',
-            'range'
+            'range',
+            'activityLogs'
         ));
     }
 
@@ -153,6 +175,12 @@ class TransaksiController extends Controller
             'tgl_estimasi_selesai' => $tglEstimasi,
         ]);
 
+        ActivityLog::record(
+    'tambah',
+    'Orders',
+    "Menambahkan transaksi baru {$transaksi->kode_transaksi} untuk {$namaPelanggan}"
+);
+
         return redirect()->route('transaksi.show', $transaksi->id)->with('success', "Transaksi #{$kodeTrx} berhasil dibuat!");
     }
 
@@ -179,20 +207,51 @@ class TransaksiController extends Controller
     }
 
     public function updateStatus(Request $request, $id)
-    {
-        $transaksi = Transaksi::findOrFail($id);
-        $transaksi->update($request->only(['status', 'status_bayar']));
+{
+    $transaksi = Transaksi::findOrFail($id);
+    $statusLama = $transaksi->status;
+    $statusBayarLama = $transaksi->status_bayar;
+    $kode = $transaksi->kode_transaksi ?? $transaksi->kode_order ?? ('#' . $transaksi->id);
 
-        return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui!');
+    $transaksi->update($request->only(['status', 'status_bayar']));
+
+    if ($statusLama !== $transaksi->status) {
+        ActivityLog::record(
+            'status',
+            'Orders',
+            "Mengubah status {$kode} dari {$statusLama} menjadi {$transaksi->status}"
+        );
     }
+
+    if ($statusBayarLama !== $transaksi->status_bayar) {
+        ActivityLog::record(
+            'pembayaran',
+            'Pembayaran',
+            "Mengubah status bayar {$kode} dari {$statusBayarLama} menjadi {$transaksi->status_bayar}"
+        );
+    }
+
+    return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui!');
+}
 
     public function bayarQris($id)
-    {
-        $transaksi = Transaksi::findOrFail($id);
-        $transaksi->update(['status_bayar' => 'lunas']);
+{
+    $transaksi = Transaksi::findOrFail($id);
+    $statusBayarLama = $transaksi->status_bayar;
+    $kode = $transaksi->kode_transaksi ?? $transaksi->kode_order ?? ('#' . $transaksi->id);
 
-        return redirect()->back()->with('success', 'Pembayaran QRIS Berhasil!');
+    $transaksi->update(['status_bayar' => 'lunas']);
+
+    if ($statusBayarLama !== 'lunas') {
+        ActivityLog::record(
+            'pembayaran',
+            'Pembayaran',
+            "Mengonfirmasi pembayaran QRIS {$kode} menjadi lunas"
+        );
     }
+
+    return redirect()->back()->with('success', 'Pembayaran QRIS Berhasil!');
+}
 
     public function cetakStruk($id)
     {
@@ -210,6 +269,12 @@ class TransaksiController extends Controller
 
     $transaksi = Transaksi::findOrFail($id);
     $transaksi->delete();
+
+    ActivityLog::record(
+    'hapus',
+    'Orders',
+    "Menghapus transaksi {$kode}"
+);
 
     return redirect()->route('transaksi.index')
         ->with('success', 'Transaksi berhasil dihapus.');

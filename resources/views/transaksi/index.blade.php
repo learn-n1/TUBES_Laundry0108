@@ -1,29 +1,29 @@
 <x-app-layout>
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-extrabold text-navy tracking-tight">Orders List</h1>
-            <p class="text-xs text-gray-400 mt-1">Daftar transaksi laundry </p>
+            <h1 class="text-2xl font-extrabold text-navy tracking-tight">Daftar Pesanan</h1>
+            <p class="text-xs text-gray-400 mt-1">Daftar transaksi laundry</p>
         </div>
-        
+
         @if(auth()->user()->role == 'karyawan')
-        <a href="{{ route('transaksi.create') }}" class="btn-motion px-5 py-2.5 bg-navy text-white rounded-2xl text-xs font-bold shadow-md shadow-navy/20 flex items-center justify-center gap-2">
-            <span>+ New Order</span>
-        </a>
+            <a href="{{ route('transaksi.create') }}" class="btn-motion px-5 py-2.5 bg-navy text-white rounded-2xl text-xs font-bold shadow-md shadow-navy/20 flex items-center justify-center gap-2">
+                <span>+ Pesanan Baru</span>
+            </a>
         @endif
     </div>
 
     <div class="bg-white p-4 rounded-3xl shadow-sm border border-gray-100 mb-6 animate-card-entry">
         <form action="{{ route('transaksi.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Kode TRX / Pelanggan..." class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode pesanan atau pelanggan..." class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40">
             </div>
             <div>
                 <select name="status" class="w-full bg-offwhite border border-gray-200 rounded-xl px-4 py-2 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40">
                     <option value="">-- Semua Status Cucian --</option>
-                    <option value="antrean" {{ request('status') == 'antrean' ? 'selected' : '' }}>Antrean </option>
+                    <option value="antrean" {{ request('status') == 'antrean' ? 'selected' : '' }}>Antrean</option>
                     <option value="dicuci" {{ request('status') == 'dicuci' ? 'selected' : '' }}>Sedang Dicuci</option>
                     <option value="disetrika" {{ request('status') == 'disetrika' ? 'selected' : '' }}>Sedang Disetrika</option>
-                    <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai / Ready</option>
+                    <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
                 </select>
             </div>
             <div>
@@ -35,11 +35,11 @@
     </div>
 
     <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden animate-card-entry">
-        <div class="max-h-[360px] overflow-y-auto overflow-x-hidden custom-scrollbar" data-lenis-prevent>
+        <div class="max-h-[360px] overflow-y-auto overflow-x-auto custom-scrollbar" data-lenis-prevent>
             <table class="w-full text-left border-collapse">
                 <thead class="sticky top-0 bg-offwhite border-b border-gray-100 text-[11px] uppercase tracking-wider text-gray-400 font-bold z-10">
                     <tr>
-                        <th class="py-3.5 px-6">KODE TRX</th>
+                        <th class="py-3.5 px-6">KODE PESANAN</th>
                         <th class="py-3.5 px-6">PELANGGAN</th>
                         <th class="py-3.5 px-6">LAYANAN</th>
                         <th class="py-3.5 px-6">BERAT</th>
@@ -64,7 +64,7 @@
                             <td class="py-3.5 px-6 font-semibold">{{ $trx->berat_kg }} kg</td>
                             <td class="py-3.5 px-6 font-extrabold text-navy">Rp{{ number_format($trx->total_bayar, 0, ',', '.') }}</td>
                             <td class="py-3.5 px-6">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold 
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold
                                     @if($trx->status == 'antrean') bg-rose-100 text-rose-700
                                     @elseif($trx->status == 'selesai') bg-emerald-100 text-emerald-700
                                     @else bg-amber-100 text-amber-700 @endif">
@@ -77,26 +77,26 @@
                                 </span>
                             </td>
                             <td class="py-3.5 px-6 text-center">
-    <div class="flex items-center justify-center gap-2">
-        <a href="{{ route('transaksi.show', $trx->id) }}" class="px-3 py-1.5 bg-slate-100 text-navy rounded-xl text-[11px] font-bold hover:bg-slate-200 transition">
-            {{ auth()->user()->role == 'karyawan' ? 'Update Status' : 'Detail' }}
-        </a>
+                                <div class="flex items-center justify-center gap-2">
+                                    <a href="{{ route('transaksi.show', $trx->id) }}" class="px-3 py-1.5 bg-slate-100 text-navy rounded-xl text-[11px] font-bold hover:bg-slate-200 transition">
+                                        {{ auth()->user()->role == 'karyawan' ? 'Perbarui Status' : 'Detail' }}
+                                    </a>
 
-        @if(in_array(auth()->user()->role, ['owner', 'karyawan']))
-        <a href="{{ route('transaksi.struk', $trx->id) }}" target="_blank" class="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold hover:bg-blue-100 transition">
-            Struk
-        </a>
+                                    @if(in_array(auth()->user()->role, ['owner', 'karyawan']))
+                                        <a href="{{ route('transaksi.struk', $trx->id) }}" target="_blank" class="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold hover:bg-blue-100 transition">
+                                            Struk
+                                        </a>
 
-        <form action="{{ route('transaksi.destroy', $trx->id) }}" method="POST" onsubmit="return confirm('Yakin ingin membatalkan & menghapus pesanan #{{ substr($trx->kode_transaksi, -5) }}?')" class="inline">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition">
-                Hapus
-            </button>
-        </form>
-        @endif
-    </div>
-</td>
+                                        <form action="{{ route('transaksi.destroy', $trx->id) }}" method="POST" onsubmit="return confirm('Yakin ingin membatalkan dan menghapus pesanan #{{ substr($trx->kode_transaksi, -5) }}?')" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
@@ -108,9 +108,9 @@
         </div>
 
         @if($transaksi->hasPages())
-        <div class="p-3 border-t border-gray-100">
-            {{ $transaksi->links() }}
-        </div>
+            <div class="p-3 border-t border-gray-100">
+                {{ $transaksi->links() }}
+            </div>
         @endif
     </div>
 </x-app-layout>

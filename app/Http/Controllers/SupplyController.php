@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supply;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class SupplyController extends Controller
@@ -57,10 +58,20 @@ class SupplyController extends Controller
     }
 
     $stokBaru = $request->input('stok') ?? $request->input('jumlah');
+$supply = Supply::findOrFail($id);
+$stokLama = $supply->stok;
+$namaBarang = $supply->nama_barang ?? 'Bahan';
 
-    $supply = Supply::findOrFail($id);
-    
-    $supply->stok = $stokBaru; 
+$supply->stok = $stokBaru;
+$supply->save();
+
+if ($stokLama != $stokBaru) {
+    ActivityLog::record(
+        'stok',
+        'Supplies',
+        "Memperbarui stok {$namaBarang} dari {$stokLama} menjadi {$stokBaru}"
+    );
+}
     $supply->save();
 
     return redirect()->route('supplies.index')
