@@ -263,11 +263,12 @@ if (strtolower(auth()->user()->role) === 'owner') {
     public function destroy($id)
 {
     $userRole = strtolower(auth()->user()->role);
-    if (!in_array($userRole, ['owner', 'karyawan'])) {
-        abort(403, 'Akses Ditolak.');
-    }
+        if (! in_array($userRole, ['owner', 'karyawan'])) {
+            abort(403, 'Akses Ditolak.');
+        }
 
-    $kode = $transaksi->kode_transaksi ?? ('#' . $transaksi->id);
+        $transaksi = Transaksi::findOrFail($id);
+        $kode = $transaksi->kode_transaksi ?? ('#' . $transaksi->id);
 
         $transaksi->delete();
 
