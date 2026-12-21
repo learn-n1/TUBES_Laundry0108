@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-extrabold text-navy tracking-tight">Manajemen Stok Bahan</h1>
             <p class="text-xs text-gray-400 mt-1">Kelola persediaan bahan baku laundry</p>
@@ -13,9 +13,9 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 {{ auth()->user()->role == 'owner' ? 'lg:grid-cols-3' : '' }} gap-8">
+    <div class="grid grid-cols-1 {{ auth()->user()->role == 'owner' ? 'lg:grid-cols-3' : '' }} gap-6">
         @if(auth()->user()->role == 'owner')
-            <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
+            <div class="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
                 <h2 class="text-base font-bold text-navy mb-4">Tambah Stok Bahan Baru</h2>
 
                 @if ($errors->any())
@@ -26,24 +26,24 @@
                     </div>
                 @endif
 
-                <form action="{{ route('supplies.store') }}" method="POST" class="space-y-4" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
+                <form action="{{ route('supplies.store') }}" method="POST" class="space-y-3.5" onsubmit="const btn = this.querySelector('button[type=submit]'); setTimeout(() => { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; btn.classList.add('opacity-50'); }, 10);">
                     @csrf
                     <div>
-                        <label for="nama_bahan" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Nama Bahan</label>
-                        <input type="text" id="nama_bahan" name="nama_bahan" value="{{ old('nama_bahan') }}" placeholder="Contoh: Deterjen Cair" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                        <label for="nama_bahan" class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Nama Bahan</label>
+                        <input type="text" id="nama_bahan" name="nama_bahan" value="{{ old('nama_bahan') }}" placeholder="Contoh: Deterjen Cair" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
                     </div>
 
                     <div>
-                        <label for="stok" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Jumlah Stok</label>
-                        <input type="number" id="stok" name="stok" min="0" value="{{ old('stok') }}" placeholder="20" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                        <label for="stok" class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Jumlah Stok</label>
+                        <input type="number" id="stok" name="stok" min="0" value="{{ old('stok') }}" placeholder="20" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
                     </div>
 
                     <div>
-                        <label for="satuan" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Satuan</label>
-                        <input type="text" id="satuan" name="satuan" value="{{ old('satuan') }}" placeholder="pcs / ml / kg" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                        <label for="satuan" class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Satuan</label>
+                        <input type="text" id="satuan" name="satuan" value="{{ old('satuan') }}" placeholder="pcs / ml / kg" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
                     </div>
 
-                    <button type="submit" class="btn-motion w-full py-3 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
+                    <button type="submit" class="btn-motion w-full py-2.5 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
                         Simpan Stok Bahan
                     </button>
                 </form>
@@ -52,64 +52,64 @@
 
         <div class="{{ auth()->user()->role == 'owner' ? 'lg:col-span-2' : 'w-full' }} animate-card-entry">
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                     <div>
                         <h2 class="text-base font-bold text-navy">Daftar Stok Bahan</h2>
                         <p class="text-[11px] text-gray-400">Total {{ $supplies->count() }} jenis bahan terdaftar</p>
                     </div>
                 </div>
 
-                <div class="max-h-[320px] overflow-y-auto overflow-x-auto custom-scrollbar" data-lenis-prevent>
+                <div class="max-h-[420px] overflow-y-auto overflow-x-auto custom-scrollbar" data-lenis-prevent>
                     <table class="w-full text-left border-collapse">
-                        <thead class="sticky top-0 bg-offwhite border-b border-gray-100 text-[11px] uppercase tracking-wider text-gray-400 font-bold z-10">
+                        <thead class="sticky top-0 bg-offwhite border-b border-gray-100 text-[10px] uppercase tracking-wider text-gray-400 font-bold z-10">
                             <tr>
-                                <th class="py-3.5 px-6">NAMA BAHAN</th>
-                                <th class="py-3.5 px-6">SISA STOK</th>
-                                <th class="py-3.5 px-6">STATUS</th>
-                                <th class="py-3.5 px-6 text-center">AKSI</th>
+                                <th class="py-3 px-3.5">NAMA BAHAN</th>
+                                <th class="py-3 px-3 whitespace-nowrap">STOK</th>
+                                <th class="py-3 px-3 whitespace-nowrap">STATUS</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">AKSI</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 text-xs font-medium text-gray-700">
                             @forelse($supplies as $index => $s)
                                 <tr class="hover:bg-offwhite/70 transition-all duration-200 group" style="animation: cardEntry 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; animation-delay: {{ $index * 0.05 }}s;">
-                                    <td class="py-3.5 px-6 font-bold text-navy group-hover:text-indigo-600 transition-colors">
+                                    <td class="py-3 px-3.5 font-bold text-navy group-hover:text-indigo-600 transition-colors leading-tight">
                                         {{ $s->nama_tampil }}
                                     </td>
 
-                                    <td class="py-3.5 px-6">
+                                    <td class="py-3 px-3 whitespace-nowrap">
                                         <span class="font-extrabold text-navy text-xs">
                                             {{ $s->stok }} <span class="text-[10px] text-gray-400 font-semibold">{{ $s->satuan }}</span>
                                         </span>
                                     </td>
 
-                                    <td class="py-3.5 px-6">
+                                    <td class="py-3 px-3 whitespace-nowrap">
                                         @if($s->stok <= 5)
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 animate-pulse">
-                                                ⚠ Stok Menipis
+                                            <span class="inline-block px-2 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 animate-pulse whitespace-nowrap">
+                                                ⚠ Menipis
                                             </span>
                                         @else
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                            <span class="inline-block px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap">
                                                 ✓ Aman
                                             </span>
                                         @endif
                                     </td>
 
-                                    <td class="py-3.5 px-6 text-center">
-                                        <div class="flex items-center justify-center gap-2">
+                                    <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                                        <div class="flex items-center justify-center gap-1.5">
                                             <button type="button"
                                                     data-id="{{ $s->id }}"
                                                     data-nama="{{ $s->nama_tampil }}"
                                                     data-stok="{{ $s->stok }}"
                                                     onclick="openEditModal(this)"
-                                                    class="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-xl text-[11px] font-bold transition-all shadow-sm">
-                                                Ubah Stok
+                                                    class="px-2.5 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-xl text-[11px] font-bold transition-all shadow-sm whitespace-nowrap">
+                                                Ubah
                                             </button>
 
                                             @if(auth()->user()->role == 'owner')
                                                 <form action="{{ route('supplies.destroy', $s->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus bahan ini?')" class="inline">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition-all">
+                                                    <button type="submit" class="px-2.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-xl text-[11px] font-bold transition-all whitespace-nowrap">
                                                         Hapus
                                                     </button>
                                                 </form>
