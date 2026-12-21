@@ -40,7 +40,20 @@
 
                     <div>
                         <label for="satuan" class="block text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1">Satuan</label>
-                        <input type="text" id="satuan" name="satuan" value="{{ old('satuan') }}" placeholder="pcs / ml / kg" class="w-full bg-offwhite border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all" required>
+                        <select id="satuan"
+                                name="satuan"
+                                class="w-full bg-offwhite border border-gray-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-lavender focus:ring-1 focus:ring-lavender/40 transition-all cursor-pointer"
+                                required>
+                        <option value="">-- Pilih Satuan --</option>
+                        <option value="pcs" {{ old('satuan') == 'pcs' ? 'selected' : '' }}>pcs</option>
+                        <option value="ml" {{ old('satuan') == 'ml' ? 'selected' : '' }}>ml</option>
+                        <option value="kg" {{ old('satuan') == 'kg' ? 'selected' : '' }}>kg</option>
+                        <option value="liter" {{ old('satuan') == 'liter' ? 'selected' : '' }}>liter</option>
+                        <option value="gram" {{ old('satuan') == 'gram' ? 'selected' : '' }}>gram</option>
+                        </select>
+                        @error('satuan')
+                            <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <button type="submit" class="btn-motion w-full py-2.5 bg-navy text-white font-bold rounded-2xl hover:bg-slate-800 transition text-xs shadow-md">
