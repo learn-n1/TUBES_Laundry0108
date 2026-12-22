@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Pelanggan;
 use App\Models\Transaksi;
-use App\Models\ActivityLog;
-use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PelangganController extends Controller
 {
@@ -20,89 +21,106 @@ class PelangganController extends Controller
         $pelanggan = Pelanggan::when($search, function ($query, $search) {
             return $query->where('nama', 'like', "%{$search}%")
                 ->orWhere('no_hp', 'like', "%{$search}%");
-        })->latest()->paginate(10);
+        })->latest()->paginate(10)->withQueryString();
 
         return view('pelanggan.index', compact('pelanggan', 'search'));
     }
 
     public function store(Request $request)
-{
-    $request->validate([
-        'nama'   => 'required|string|max:255',
-        'email'  => 'required|string|email|max:255|unique:users,email',
-        'no_hp'  => 'required|numeric|digits_between:10,14',
-        'alamat' => 'required|string',
-    ]);
-
-    DB::transaction(function () use ($request) {
-        $username = Str::before($request->email, '@');
-
-        $user = User::create([
-            'name'     => $request->nama,
-            'username' => $username,
-            'email'    => $request->email,
-            'password' => Hash::make('password'),
-            'role'     => 'pelanggan',
+    {
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email',
+            'no_hp' => 'required|numeric|digits_between:10,14',
+            'alamat' => 'required|string',
+        ], [
+            'no_hp.numeric' => 'Nomor HP wajib berupa angka.',
+            'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 hingga 14 digit.',
         ]);
 
-        Pelanggan::create([
-            'user_id' => $user->id,
-            'nama'    => $request->nama,
-            'no_hp'   => $request->no_hp,
-            'alamat'  => $request->alamat,
-        ]);
-    });
+        DB::transaction(function () use ($validated) {
+            $baseUsername = Str::before($validated['email'], '@');
+            if ($baseUsername === '') {
+                $baseUsername = 'pelanggan';
+            }
 
-    ActivityLog::record(
-    'tambah',
-    'Customers',
-    "Mendaftarkan pelanggan baru: {$request->nama}"
-);
+            $username = $baseUsername;
+            $counter = 1;
+            while (User::where('username', $username)->exists()) {
+                $username = $baseUsername . $counter;
+                $counter++;
+            }
 
-    return redirect()->route('pelanggan.index')
-        ->with('success', 'Pelanggan berhasil ditambahkan. Akun login dibuat otomatis (Password: password).');
-}
+            $user = User::create([
+                'name' => $validated['nama'],
+                'username' => $username,
+                'email' => $validated['email'],
+                'password' => Hash::make('password'),
+                'role' => 'pelanggan',
+            ]);
+
+            Pelanggan::create([
+                'user_id' => $user->id,
+                'nama' => $validated['nama'],
+                'no_hp' => $validated['no_hp'],
+                'alamat' => $validated['alamat'],
+            ]);
+
+            ActivityLog::record(
+                'tambah',
+                'Customers',
+                "Mendaftarkan pelanggan baru: {$validated['nama']}"
+            );
+        });
+
+        return redirect()->route('pelanggan.index')
+            ->with('success', 'Pelanggan berhasil ditambahkan. Akun login dibuat otomatis (Password: password).');
+    }
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'nama'   => 'required|string|max:255',
-            'no_hp'  => 'required|numeric|digits_between:10,14',
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'no_hp' => 'required|numeric|digits_between:10,14',
             'alamat' => 'required|string',
         ], [
-            'no_hp.numeric'        => 'Nomor HP wajib berupa angka.',
+            'no_hp.numeric' => 'Nomor HP wajib berupa angka.',
             'no_hp.digits_between' => 'Nomor HP harus terdiri dari 10 hingga 14 digit.',
         ]);
 
         $pelanggan = Pelanggan::findOrFail($id);
-        $pelanggan->update($request->all());
+        $pelanggan->update($validated);
 
         return redirect()->back()->with('success', 'Data pelanggan berhasil diperbarui!');
     }
 
     public function destroy($id)
-{
-    $pelanggan = Pelanggan::findOrFail($id);
+    {
+        $pelanggan = Pelanggan::findOrFail($id);
 
-    $adaTransaksi = Transaksi::where('pelanggan_id', $id)->exists();
+        if (Transaksi::where('pelanggan_id', $pelanggan->id)->exists()) {
+            return redirect()->route('pelanggan.index')
+                ->with('error', 'Pelanggan tidak dapat dihapus karena memiliki riwayat transaksi! Hapus pesanan terkait jika ingin membatalkan transaksi.');
+        }
 
-    $namaPelanggan = $pelanggan->nama;
-$pelanggan->delete();
+        $namaPelanggan = $pelanggan->nama;
 
-ActivityLog::record(
-    'hapus',
-    'Customers',
-    "Menghapus data pelanggan: {$namaPelanggan}"
-);
+        try {
+            DB::transaction(function () use ($pelanggan, $namaPelanggan) {
+                $pelanggan->delete();
 
-    if ($adaTransaksi) {
+                ActivityLog::record(
+                    'hapus',
+                    'Customers',
+                    "Menghapus data pelanggan: {$namaPelanggan}"
+                );
+            });
+        } catch (QueryException $e) {
+            return redirect()->route('pelanggan.index')
+                ->with('error', 'Pelanggan tidak dapat dihapus karena masih terhubung dengan data transaksi.');
+        }
+
         return redirect()->route('pelanggan.index')
-            ->with('error', 'Pelanggan tidak dapat dihapus karena memiliki riwayat transaksi! Hapus pesanan terkait jika ingin membatalkan transaksi.');
+            ->with('success', 'Data pelanggan berhasil dihapus.');
     }
-
-    $pelanggan->delete();
-
-    return redirect()->route('pelanggan.index')
-        ->with('success', 'Data pelanggan berhasil dihapus.');
-}
 }

@@ -13,8 +13,15 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 {{ auth()->user()->role == 'owner' ? 'lg:grid-cols-3' : '' }} gap-6">
-        @if(auth()->user()->role == 'owner')
+    @if (session('error'))
+        <div class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-semibold flex items-center justify-between animate-card-entry">
+            <span>{{ session('error') }}</span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 font-bold">✕</button>
+        </div>
+    @endif
+
+    <div class="grid grid-cols-1 {{ strtolower(auth()->user()->role) == 'owner' ? 'lg:grid-cols-3' : '' }} gap-6">
+        @if(strtolower(auth()->user()->role) == 'owner')
             <div class="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 h-fit animate-card-entry">
                 <h2 class="text-base font-bold text-navy mb-4">Tambah Paket Layanan</h2>
 
@@ -50,7 +57,7 @@
             </div>
         @endif
 
-        <div class="{{ auth()->user()->role == 'owner' ? 'lg:col-span-2' : 'w-full' }} animate-card-entry">
+        <div class="{{ strtolower(auth()->user()->role) == 'owner' ? 'lg:col-span-2' : 'w-full' }} animate-card-entry">
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="overflow-x-auto custom-scrollbar" data-lenis-prevent>
                     <table class="w-full text-left border-collapse">
@@ -59,7 +66,7 @@
                                 <th class="py-3 px-4">NAMA PAKET</th>
                                 <th class="py-3 px-3.5 whitespace-nowrap">HARGA / KG</th>
                                 <th class="py-3 px-3.5 whitespace-nowrap">ESTIMASI</th>
-                                @if(auth()->user()->role == 'owner')
+                                @if(strtolower(auth()->user()->role) == 'owner')
                                     <th class="py-3 px-3.5 text-center whitespace-nowrap">AKSI</th>
                                 @endif
                             </tr>
@@ -71,7 +78,7 @@
                                     <td class="py-3 px-3.5 font-extrabold text-emerald-600 whitespace-nowrap">Rp{{ number_format($l->harga_per_kg, 0, ',', '.') }}</td>
                                     <td class="py-3 px-3.5 font-semibold text-gray-500 whitespace-nowrap">{{ $l->estimasi_hari }} Hari</td>
 
-                                    @if(auth()->user()->role == 'owner')
+                                    @if(strtolower(auth()->user()->role) == 'owner')
                                         <td class="py-3 px-3.5 text-center whitespace-nowrap">
                                             <form action="{{ route('layanan.destroy', $l->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus paket harga ini?')" class="inline">
                                                 @csrf
@@ -85,12 +92,18 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="{{ auth()->user()->role == 'owner' ? 4 : 3 }}" class="py-8 text-center text-gray-400 text-xs">Belum ada daftar harga layanan.</td>
+                                    <td colspan="{{ strtolower(auth()->user()->role) == 'owner' ? 4 : 3 }}" class="py-8 text-center text-gray-400 text-xs">Belum ada daftar harga layanan.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+
+                @if($layanan->hasPages())
+                    <div class="p-3 border-t border-gray-100">
+                        {{ $layanan->links() }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>
