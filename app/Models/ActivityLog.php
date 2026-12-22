@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ActivityLog extends Model
 {
+    use MassPrunable;
+
     protected $fillable = [
         'user_id',
         'action',
@@ -26,16 +28,16 @@ class ActivityLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    public static function record(string $action, string $module, string $description): void
+    public static function record(string $action, string $module, string $description, ?int $userId = null): void
     {
-        $user = auth()->user();
+        $actorId = $userId ?? auth()->id();
 
-        if (! $user || strtolower($user->role) !== 'karyawan') {
+        if (! $actorId) {
             return;
         }
 
         static::create([
-            'user_id' => $user->id,
+            'user_id' => $actorId,
             'action' => $action,
             'module' => $module,
             'description' => $description,

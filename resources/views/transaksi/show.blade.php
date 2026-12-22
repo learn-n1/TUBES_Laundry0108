@@ -2,7 +2,7 @@
 
 @section('content')
 @php
-    $noHp = preg_replace('/[^0-9]/', '', $transaksi->pelanggan->no_hp ?? '');
+    $noHp = preg_replace('/[^0-9]/', '', $transaksi->pelanggan?->no_hp ?? '');
     if (str_starts_with($noHp, '0')) {
         $noHp = '62' . substr($noHp, 1);
     }
@@ -14,13 +14,18 @@
         ? "\n *Catatan:* " . $transaksi->catatan
         : "";
 
-    $estimasiFormatted = \Carbon\Carbon::parse($transaksi->tgl_estimasi_selesai)->locale('id')->translatedFormat('d M Y');
-    $namaAplikasi = config('app.name', 'Sistem Laundry');
+    $estimasiFormatted = $transaksi->tgl_estimasi_selesai
+        ? \Carbon\Carbon::parse($transaksi->tgl_estimasi_selesai)->locale('id')->translatedFormat('d M Y')
+        : '-';
+    $namaAplikasi = config('app.name', 'Laundry Shazam');
+    $namaPelanggan = $transaksi->pelanggan?->nama ?? 'Pelanggan';
+    $namaLayanan = $transaksi->layanan?->nama_layanan ?? '-';
+    $hargaPerKg = $transaksi->layanan?->harga_per_kg ?? 0;
 
-    $pesanWa = "Halo *" . ($transaksi->pelanggan->nama ?? 'Pelanggan') . "*,\n\n"
+    $pesanWa = "Halo *" . $namaPelanggan . "*,\n\n"
              . "Berikut rincian struk pesanan laundry Anda di *" . $namaAplikasi . "*:\n\n"
              . " *Kode Pesanan:* #" . $transaksi->kode_transaksi . "\n"
-             . " *Layanan:* " . $transaksi->layanan->nama_layanan . "\n"
+             . " *Layanan:* " . $namaLayanan . "\n"
              . " *Berat:* " . $transaksi->berat_kg . " kg\n"
              . " *Total Tagihan:* Rp" . number_format($transaksi->total_bayar, 0, ',', '.') . "\n"
              . " *Status Pembayaran:* " . $statusBayarClean . "\n"
@@ -28,23 +33,28 @@
              . " *Estimasi Selesai:* " . $estimasiFormatted . $catatanText . "\n\n"
              . "Terima kasih telah mempercayakan laundry Anda kepada kami!";
 
-    $urlWa = "https://wa.me/" . $noHp . "?text=" . urlencode($pesanWa);
+    $urlWa = "https://wa.me/" . $noHp . "?text=" . rawurlencode($pesanWa);
+    $role = strtolower(auth()->user()->role);
 @endphp
 
 <div class="space-y-6">
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-                <div class="flex items-center justify-between pb-6 border-b border-gray-100 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-gray-100 mb-6">
                     <div>
                         <h2 class="text-xl font-bold text-navy">Detail Pesanan #{{ $transaksi->kode_transaksi }}</h2>
                         <p class="text-xs text-gray-400 mt-1">Dibuat pada {{ $transaksi->created_at->locale('id')->translatedFormat('d M Y H:i') }} WIB</p>
                     </div>
                     <div class="flex gap-2">
-                        <span class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-600 uppercase">
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full uppercase whitespace-nowrap
+                            @if($transaksi->status == 'antrean') bg-rose-50 text-rose-600
+                            @elseif($transaksi->status == 'selesai') bg-emerald-50 text-emerald-600
+                            @else bg-amber-50 text-amber-700 @endif">
                             {{ str_replace('_', ' ', $transaksi->status) }}
                         </span>
-                        <span class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-600 uppercase">
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full uppercase whitespace-nowrap
+                            {{ $transaksi->status_bayar == 'lunas' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600' }}">
                             {{ str_replace('_', ' ', $transaksi->status_bayar) }}
                         </span>
                     </div>
@@ -55,15 +65,15 @@
                     <div class="grid grid-cols-2 gap-4 text-sm">
                         <div>
                             <span class="text-xs text-gray-400 block">Nama Pelanggan:</span>
-                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan->nama }}</span>
+                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan?->nama ?? '-' }}</span>
                         </div>
                         <div>
                             <span class="text-xs text-gray-400 block">Nomor Telepon/HP:</span>
-                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan->no_hp ?? '-' }}</span>
+                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan?->no_hp ?? '-' }}</span>
                         </div>
                         <div class="col-span-2">
                             <span class="text-xs text-gray-400 block">Alamat:</span>
-                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan->alamat ?? '-' }}</span>
+                            <span class="font-semibold text-navy">{{ $transaksi->pelanggan?->alamat ?? '-' }}</span>
                         </div>
                     </div>
                 </div>
@@ -73,11 +83,11 @@
                     <div class="grid grid-cols-2 gap-4 text-sm mb-6">
                         <div>
                             <span class="text-xs text-gray-400 block">Paket Layanan:</span>
-                            <span class="font-semibold text-navy">{{ $transaksi->layanan->nama_layanan }}</span>
+                            <span class="font-semibold text-navy">{{ $namaLayanan }}</span>
                         </div>
                         <div>
                             <span class="text-xs text-gray-400 block">Harga per Kg:</span>
-                            <span class="font-semibold text-navy">Rp{{ number_format($transaksi->layanan->harga_per_kg, 0, ',', '.') }}</span>
+                            <span class="font-semibold text-navy">Rp{{ number_format($hargaPerKg, 0, ',', '.') }}</span>
                         </div>
                         <div>
                             <span class="text-xs text-gray-400 block">Berat Cucian:</span>
@@ -89,7 +99,7 @@
                         </div>
                     </div>
 
-                    @if($transaksi->catatan)
+                    @if($transaksi->catatan && $transaksi->catatan !== '-')
                         <div class="mb-6">
                             <span class="text-xs text-gray-400 block mb-1">Catatan Tambahan:</span>
                             <div class="p-4 bg-slate-50 rounded-2xl text-xs text-slate-600">
@@ -101,7 +111,7 @@
                     <div class="bg-slate-900 text-white rounded-2xl p-6 flex items-center justify-between">
                         <div>
                             <span class="text-xs text-slate-400 uppercase tracking-wider block">Total Tagihan</span>
-                            <span class="text-xs text-slate-400">{{ $transaksi->berat_kg }} kg x Rp{{ number_format($transaksi->layanan->harga_per_kg, 0, ',', '.') }}</span>
+                            <span class="text-xs text-slate-400">{{ $transaksi->berat_kg }} kg x Rp{{ number_format($hargaPerKg, 0, ',', '.') }}</span>
                         </div>
                         <div class="text-2xl font-bold">
                             Rp{{ number_format($transaksi->total_bayar, 0, ',', '.') }}
@@ -112,7 +122,7 @@
         </div>
 
         <div class="space-y-6">
-            @if(in_array(auth()->user()->role, ['owner', 'karyawan']))
+            @if($role === 'karyawan')
                 <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                     <form action="{{ route('transaksi.update-status', $transaksi->id) }}" method="POST" class="space-y-4">
                         @csrf
@@ -143,7 +153,7 @@
                 </div>
             @endif
 
-            @if(auth()->user()->role == 'pelanggan')
+            @if($role === 'pelanggan')
                 @if($transaksi->status_bayar == 'belum_bayar')
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
                         <div>
@@ -152,13 +162,13 @@
                         </div>
 
                         <div class="bg-slate-50 p-4 rounded-2xl flex flex-col items-center justify-center border border-slate-100">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode('QRIS-LAUNDRY-' . $transaksi->kode_transaksi . '-RP' . $transaksi->total_bayar) }}"
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode('QRIS-LAUNDRY-SHAZAM-' . $transaksi->kode_transaksi . '-RP' . $transaksi->total_bayar) }}"
                                  alt="Kode QRIS"
                                  class="w-44 h-44 rounded-xl shadow-sm border border-white">
                             <span class="text-[10px] font-bold tracking-wider text-slate-400 uppercase mt-2">NMID: ID1020425001117</span>
                         </div>
 
-                        <form action="{{ route('transaksi.bayar-qris', $transaksi->id) }}" method="POST">
+                        <form action="{{ route('transaksi.bayar-qris', $transaksi->id) }}" method="POST" onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.classList.add('opacity-60');">
                             @csrf
                             <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2">
                                 <span>💳 Simulasi Bayar QRIS</span>
@@ -175,13 +185,13 @@
             @endif
 
             <div class="flex flex-wrap gap-2">
-                @if(in_array(auth()->user()->role, ['owner', 'karyawan']))
+                @if(in_array($role, ['owner', 'karyawan']))
                     <a href="{{ route('transaksi.cetak', $transaksi->id) }}" target="_blank" class="flex-1 text-center bg-indigo-50 text-indigo-600 font-semibold py-3 rounded-xl text-xs hover:bg-indigo-100 transition">
                         Cetak Struk
                     </a>
                 @endif
 
-                @if(auth()->user()->role == 'karyawan')
+                @if($role === 'karyawan')
                     @if(!empty($noHp))
                         <a href="{{ $urlWa }}" target="_blank" class="flex-1 text-center bg-emerald-50 text-emerald-600 font-semibold py-3 rounded-xl text-xs hover:bg-emerald-100 transition flex items-center justify-center gap-1">
                             <span>Kirim WA</span>

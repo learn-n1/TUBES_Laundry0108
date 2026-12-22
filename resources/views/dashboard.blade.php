@@ -1,5 +1,9 @@
 <x-app-layout>
-    @if(auth()->user()->role == 'pelanggan')
+    @php
+        $userRole = strtolower(auth()->user()->role);
+    @endphp
+
+    @if($userRole === 'pelanggan')
         <div class="space-y-8">
             <div class="animate-card-entry hover-card-bounce relative overflow-hidden bg-gradient-to-r from-navy via-slate-800 to-slate-900 text-white p-8 rounded-3xl shadow-xl shadow-navy/10">
                 <div class="absolute inset-0 bg-repeat opacity-15 pointer-events-none mix-blend-overlay" style="background-image: url('{{ asset('images/laundry-pattern.jpg') }}'); background-size: 240px;"></div>
@@ -21,7 +25,7 @@
                         <div class="animate-card-entry hover-card-bounce bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col justify-between space-y-4" style="animation-delay: {{ 0.2 + ($index * 0.1) }}s;">
                             <div>
                                 <div class="flex items-center justify-between mb-3">
-                                    <span class="text-xs font-extrabold text-navy">#{{ substr($trx->kode_transaksi, -5) }}</span>
+                                    <span class="text-xs font-extrabold text-navy">#{{ ltrim(substr($trx->kode_transaksi, -5), '-') }}</span>
                                     <span class="px-3 py-1 rounded-full text-[10px] font-bold tracking-wide
                                         @if($trx->status == 'antrean') bg-red-100 text-red-600
                                         @elseif($trx->status == 'selesai') bg-green-100 text-green-600
@@ -31,7 +35,7 @@
                                 </div>
 
                                 <div class="text-xs text-gray-400 mb-2">{{ $trx->created_at->locale('id')->translatedFormat('d M Y, H:i') }} WIB</div>
-                                <h3 class="font-extrabold text-navy text-base mb-1">{{ $trx->layanan->nama_layanan }}</h3>
+                                <h3 class="font-extrabold text-navy text-base mb-1">{{ $trx->layanan?->nama_layanan ?? '-' }}</h3>
                                 <div class="text-xs text-gray-500 mb-3">Berat: <span class="font-bold text-navy">{{ $trx->berat_kg }} kg</span></div>
 
                                 <div class="p-3 bg-offwhite rounded-2xl flex items-center justify-between text-xs border border-lavender/30">
@@ -46,7 +50,7 @@
                                 </span>
 
                                 <a href="{{ route('transaksi.show', $trx->id) }}" class="btn-motion px-4 py-2 bg-navy text-white rounded-xl text-xs font-bold shadow-md shadow-navy/20">
-                                    Detail & QRIS
+                                    Detail &amp; QRIS
                                 </a>
                             </div>
                         </div>
@@ -59,7 +63,7 @@
             </div>
         </div>
     @else
-        @if(auth()->user()->role == 'owner')
+        @if($userRole === 'owner')
             <div class="animate-card-entry hover-card-bounce relative overflow-hidden bg-gradient-to-r from-navy via-slate-800 to-slate-900 text-white p-6 rounded-3xl shadow-xl shadow-navy/10 mb-8">
                 <div class="absolute inset-0 bg-repeat opacity-15 pointer-events-none mix-blend-overlay" style="background-image: url('{{ asset('images/laundry-pattern.jpg') }}'); background-size: 240px;"></div>
 
@@ -73,7 +77,7 @@
                     </div>
                     <a href="{{ route('laporan.index') }}" class="btn-motion px-5 py-3 bg-white text-navy font-extrabold rounded-2xl text-xs hover:bg-offwhite flex items-center justify-center gap-2 shrink-0 shadow-md">
                         <svg class="w-4 h-4 text-navy" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <span>Buka Laporan Keuangan & PDF</span>
+                        <span>Buka Laporan Keuangan &amp; PDF</span>
                     </a>
                 </div>
             </div>
@@ -88,7 +92,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div class="lg:col-span-2 space-y-8">
-                @if(strtolower(auth()->user()->role) !== 'owner')
+                @if($userRole !== 'owner')
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <h2 class="text-base font-bold text-navy">Pesanan Terbaru</h2>
@@ -96,7 +100,7 @@
                         </div>
 
                         <div class="flex items-center gap-5 overflow-x-auto pb-3 scrollbar-none">
-                            @if(auth()->user()->role == 'karyawan')
+                            @if($userRole === 'karyawan')
                                 <a href="{{ route('transaksi.create') }}" class="btn-motion w-56 h-44 shrink-0 bg-white border-2 border-dashed border-gray-200 rounded-3xl flex flex-col items-center justify-center gap-2 hover:border-navy hover:bg-offwhite transition group shadow-sm">
                                     <div class="w-10 h-10 rounded-2xl bg-offwhite group-hover:bg-navy text-navy group-hover:text-white flex items-center justify-center transition-colors duration-200">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -111,7 +115,7 @@
                                 <div class="animate-card-entry hover-card-bounce w-56 h-44 shrink-0 bg-white p-5 rounded-3xl shadow-sm border border-gray-100 flex flex-col justify-between" style="animation-delay: {{ 0.2 + ($index * 0.08) }}s;">
                                     <div>
                                         <div class="flex items-center justify-between mb-2">
-                                            <span class="text-xs font-bold text-gray-400">#{{ substr($trx->kode_transaksi, -5) }}</span>
+                                            <span class="text-xs font-bold text-gray-400">#{{ ltrim(substr($trx->kode_transaksi, -5), '-') }}</span>
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide
                                                 @if($trx->status == 'antrean') bg-red-100 text-red-600
                                                 @elseif($trx->status == 'selesai') bg-green-100 text-green-600
@@ -120,9 +124,9 @@
                                             </span>
                                         </div>
                                         <div class="text-xs text-gray-400 font-medium mb-1">{{ $trx->created_at->locale('id')->isoFormat('D MMM YYYY') }}</div>
-                                        <h3 class="font-bold text-navy text-base truncate">{{ $trx->pelanggan->nama }}</h3>
+                                        <h3 class="font-bold text-navy text-base truncate">{{ $trx->pelanggan?->nama ?? '-' }}</h3>
                                         <div class="flex items-center justify-between mt-1">
-                                            <span class="text-xs text-gray-400 truncate max-w-[100px]">{{ $trx->layanan->nama_layanan }}</span>
+                                            <span class="text-xs text-gray-400 truncate max-w-[100px]">{{ $trx->layanan?->nama_layanan ?? '-' }}</span>
                                             <span class="text-xs font-bold text-navy">Rp{{ number_format($trx->total_bayar, 0, ',', '.') }}</span>
                                         </div>
                                     </div>
@@ -231,7 +235,7 @@
                     </div>
                 </div>
 
-                @if(strtolower(auth()->user()->role) === 'owner')
+                @if($userRole === 'owner')
                     @php
                         $logs = $activityLogs ?? collect();
                         $hasLogFilter = request()->filled('log_module') || request()->filled('log_from') || request()->filled('log_to');
@@ -249,13 +253,18 @@
                             'Pembayaran' => 'Pembayaran',
                             'Customers' => 'Pelanggan',
                         ];
+                        $roleLabels = [
+                            'owner' => 'Pemilik',
+                            'karyawan' => 'Karyawan',
+                            'pelanggan' => 'Pelanggan',
+                        ];
                     @endphp
 
                     <div class="animate-card-entry hover-card-bounce bg-white p-6 rounded-3xl shadow-sm border border-gray-100" style="animation-delay: 0.45s;">
                         <div class="flex items-center justify-between gap-4 mb-4">
                             <div>
-                                <h3 class="text-base font-bold text-navy">Log Aktivitas Karyawan</h3>
-                                <p class="text-xs text-gray-400">Riwayat pembaruan stok, status cucian, pembayaran, dan data operasional.</p>
+                                <h3 class="text-base font-bold text-navy">Log Aktivitas Sistem</h3>
+                                <p class="text-xs text-gray-400">Riwayat aktivitas karyawan, pemilik, dan pelanggan (pesanan, pembayaran, stok, dan akun).</p>
                             </div>
                             <span id="activityLogCount" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold shrink-0">
                                 {{ $logs->count() }} {{ $hasLogFilter ? 'Ditemukan' : 'Terbaru' }}
@@ -296,7 +305,8 @@
                             @forelse($logs as $log)
                                 @php
                                     $badgeClass = $badgeStyles[$log->action] ?? 'bg-gray-100 text-gray-700';
-                                    $actorName = ($log->user->name ?? '') ?: 'Karyawan';
+                                    $actorName = ($log->user->name ?? '') ?: 'Pengguna';
+                                    $actorRoleLabel = $roleLabels[strtolower($log->user->role ?? '')] ?? null;
                                     $initials = collect(explode(' ', trim($actorName)))
                                         ->filter()
                                         ->take(2)
@@ -312,6 +322,9 @@
                                         <div class="min-w-0">
                                             <div class="flex items-center flex-wrap gap-2">
                                                 <span class="text-sm font-semibold text-navy">{{ $actorName }}</span>
+                                                @if($actorRoleLabel)
+                                                    <span class="text-[10px] font-semibold text-gray-400">({{ $actorRoleLabel }})</span>
+                                                @endif
                                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide {{ $badgeClass }}">
                                                     {{ $moduleLabels[$log->module] ?? $log->module }}
                                                 </span>
@@ -328,7 +341,7 @@
                             @empty
                                 <div class="py-10 text-center">
                                     <p class="text-sm font-medium text-gray-400">
-                                        {{ $hasLogFilter ? 'Tidak ada aktivitas yang cocok dengan filter yang dipilih.' : 'Belum ada aktivitas karyawan yang tercatat.' }}
+                                        {{ $hasLogFilter ? 'Tidak ada aktivitas yang cocok dengan filter yang dipilih.' : 'Belum ada aktivitas yang tercatat.' }}
                                     </p>
                                 </div>
                             @endforelse
