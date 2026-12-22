@@ -2,28 +2,88 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Layanan;
 use App\Models\Pelanggan;
 use App\Models\Supply;
 use App\Models\Transaksi;
-use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class TransaksiController extends Controller
 {
+    private function applyPelangganScope($query, $user): void
+    {
+        $hasUserId = Schema::hasColumn((new Pelanggan())->getTable(), 'user_id');
+
+        $query->whereHas('pelanggan', function ($q) use ($user, $hasUserId) {
+            $q->where(function ($sub) use ($user, $hasUserId) {
+                $conditions = [];
+
+                if ($hasUserId) {
+                    $conditions[] = ['user_id', $user->id];
+                }
+
+                if (filled($user->no_hp ?? null)) {
+                    $conditions[] = ['no_hp', $user->no_hp];
+                }
+
+                if (filled($user->name ?? null)) {
+                    $conditions[] = ['nama', $user->name];
+                }
+
+                if (empty($conditions)) {
+                    $sub->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                foreach ($conditions as $index => [$column, $value]) {
+                    if ($index === 0) {
+                        $sub->where($column, $value);
+                    } else {
+                        $sub->orWhere($column, $value);
+                    }
+                }
+            });
+        });
+    }
+
+    private function isPelangganOwner(Transaksi $transaksi, $user): bool
+    {
+        $pelanggan = $transaksi->pelanggan;
+
+        if (! $pelanggan) {
+            return false;
+        }
+
+        if (isset($pelanggan->user_id) && (int) $pelanggan->user_id === (int) $user->id) {
+            return true;
+        }
+
+        if (filled($user->no_hp ?? null) && filled($pelanggan->no_hp ?? null) && $pelanggan->no_hp === $user->no_hp) {
+            return true;
+        }
+
+        if (filled($user->name ?? null) && filled($pelanggan->nama ?? null) && strtolower(trim($pelanggan->nama)) === strtolower(trim($user->name))) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function dashboard(Request $request)
     {
         $user = auth()->user();
+        $role = strtolower($user->role);
         $range = $request->input('range', '7');
 
         $query = Transaksi::with(['pelanggan', 'layanan'])->latest();
 
-        if ($user->role == 'pelanggan') {
-            $query->whereHas('pelanggan', function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhere('no_hp', $user->no_hp ?? '')
-                    ->orWhere('nama', $user->name ?? '');
-            });
+        if ($role === 'pelanggan') {
+            $this->applyPelangganScope($query, $user);
         }
 
         $omzetQuery = (clone $query)->where('status_bayar', 'lunas');
@@ -58,23 +118,23 @@ class TransaksiController extends Controller
 
         $activityLogs = collect();
 
-if (strtolower(auth()->user()->role) === 'owner') {
-    $logModule = request()->input('log_module');
-    $logFrom = request()->input('log_from');
-    $logTo = request()->input('log_to');
+        if ($role === 'owner') {
+            $logModule = $request->input('log_module');
+            $logFrom = $request->input('log_from');
+            $logTo = $request->input('log_to');
 
-    if ($logFrom && $logTo && $logFrom > $logTo) {
-        [$logFrom, $logTo] = [$logTo, $logFrom];
-    }
+            if ($logFrom && $logTo && $logFrom > $logTo) {
+                [$logFrom, $logTo] = [$logTo, $logFrom];
+            }
 
-    $activityLogs = ActivityLog::with('user')
-        ->when($logModule, fn ($query) => $query->where('module', $logModule))
-        ->when($logFrom, fn ($query) => $query->whereDate('created_at', '>=', $logFrom))
-        ->when($logTo, fn ($query) => $query->whereDate('created_at', '<=', $logTo))
-        ->latest()
-        ->take(50)
-        ->get();
-}
+            $activityLogs = ActivityLog::with('user')
+                ->when($logModule, fn ($logQuery) => $logQuery->where('module', $logModule))
+                ->when($logFrom, fn ($logQuery) => $logQuery->whereDate('created_at', '>=', $logFrom))
+                ->when($logTo, fn ($logQuery) => $logQuery->whereDate('created_at', '<=', $logTo))
+                ->latest()
+                ->take(50)
+                ->get();
+        }
 
         return view('dashboard', compact(
             'transaksiTerbaru',
@@ -104,18 +164,15 @@ if (strtolower(auth()->user()->role) === 'owner') {
     public function index(Request $request)
     {
         $user = auth()->user();
+        $role = strtolower($user->role);
         $query = Transaksi::with(['pelanggan', 'layanan'])->latest();
 
-        if ($user->role == 'pelanggan') {
-            $query->whereHas('pelanggan', function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                    ->orWhere('no_hp', $user->no_hp ?? '')
-                    ->orWhere('nama', $user->name ?? '');
-            });
+        if ($role === 'pelanggan') {
+            $this->applyPelangganScope($query, $user);
         }
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = trim($request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('kode_transaksi', 'like', "%{$search}%")
                     ->orWhereHas('pelanggan', function ($qp) use ($search) {
@@ -128,7 +185,7 @@ if (strtolower(auth()->user()->role) === 'owner') {
             $query->where('status', $request->status);
         }
 
-        $transaksi = $query->paginate(10);
+        $transaksi = $query->paginate(10)->withQueryString();
 
         return view('transaksi.index', compact('transaksi'));
     }
@@ -143,45 +200,56 @@ if (strtolower(auth()->user()->role) === 'owner') {
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'pelanggan_id' => 'required',
             'layanan_id' => 'required',
             'berat_kg' => 'required|numeric|min:0.1',
+            'catatan' => 'nullable|string|max:500',
         ]);
 
-        $pelanggan = Pelanggan::findOrFail($request->pelanggan_id);
-        $layanan = Layanan::findOrFail($request->layanan_id);
+        $pelanggan = Pelanggan::findOrFail($validated['pelanggan_id']);
+        $layanan = Layanan::findOrFail($validated['layanan_id']);
 
-        $totalBayar = $request->berat_kg * $layanan->harga_per_kg;
-        $kodeTrx = 'TRX-'.date('Ymd').'-'.strtoupper(substr(uniqid(), -5));
+        $beratKg = (float) $validated['berat_kg'];
+        $totalBayar = round($beratKg * $layanan->harga_per_kg);
+
+        do {
+            $kodeTrx = 'TRX-'.date('Ymd').'-'.strtoupper(Str::random(5));
+        } while (Transaksi::where('kode_transaksi', $kodeTrx)->exists());
 
         $tglEstimasi = now();
-        if (str_contains(strtolower($layanan->nama_layanan), 'express')) {
+        if (! empty($layanan->estimasi_hari) && (int) $layanan->estimasi_hari > 0) {
+            $tglEstimasi->addDays((int) $layanan->estimasi_hari);
+        } elseif (str_contains(strtolower($layanan->nama_layanan), 'express')) {
             $tglEstimasi->addDay();
         } else {
             $tglEstimasi->addDays(2);
         }
 
-        $transaksi = Transaksi::create([
-            'kode_transaksi' => $kodeTrx,
-            'pelanggan_id' => $pelanggan->id,
-            'layanan_id' => $layanan->id,
-            'user_id' => auth()->id(),
-            'berat_kg' => $request->berat_kg,
-            'total_bayar' => $totalBayar,
-            'status' => 'antrean',
-            'status_bayar' => 'belum_bayar',
-            'catatan' => $request->catatan ?? '-',
-            'tgl_estimasi_selesai' => $tglEstimasi,
-        ]);
+        $transaksi = DB::transaction(function () use ($kodeTrx, $pelanggan, $layanan, $beratKg, $totalBayar, $tglEstimasi, $validated) {
+            $created = Transaksi::create([
+                'kode_transaksi' => $kodeTrx,
+                'pelanggan_id' => $pelanggan->id,
+                'layanan_id' => $layanan->id,
+                'user_id' => auth()->id(),
+                'berat_kg' => $beratKg,
+                'total_bayar' => $totalBayar,
+                'status' => 'antrean',
+                'status_bayar' => 'belum_bayar',
+                'catatan' => filled($validated['catatan'] ?? null) ? $validated['catatan'] : '-',
+                'tgl_estimasi_selesai' => $tglEstimasi,
+            ]);
 
-        $namaPelanggan = $transaksi->pelanggan?->nama ?? 'Pelanggan';
+            $namaPelanggan = $pelanggan->nama ?? 'Pelanggan';
 
-        ActivityLog::record(
-            'tambah',
-            'Orders',
-            "Menambahkan transaksi baru {$transaksi->kode_transaksi} untuk {$namaPelanggan}"
-        );
+            ActivityLog::record(
+                'tambah',
+                'Orders',
+                "Menambahkan transaksi baru {$created->kode_transaksi} untuk {$namaPelanggan}"
+            );
+
+            return $created;
+        });
 
         return redirect()->route('transaksi.show', $transaksi->id)
             ->with('success', "Transaksi #{$transaksi->kode_transaksi} berhasil dibuat!");
@@ -189,72 +257,83 @@ if (strtolower(auth()->user()->role) === 'owner') {
 
     public function show($id)
     {
-        $transaksi = Transaksi::with(['pelanggan', 'layanan'])->findOrFail($id);
+        $transaksi = Transaksi::with(['pelanggan', 'layanan', 'user'])->findOrFail($id);
         $user = auth()->user();
 
-        if ($user->role == 'pelanggan') {
-            $pelanggan = $transaksi->pelanggan;
-            $isOwner = (
-                $transaksi->pelanggan_id == $user->id ||
-                ($pelanggan && isset($pelanggan->user_id) && $pelanggan->user_id == $user->id) ||
-                ($pelanggan && isset($pelanggan->no_hp) && $pelanggan->no_hp == ($user->no_hp ?? '')) ||
-                ($pelanggan && isset($pelanggan->nama) && strtolower($pelanggan->nama) == strtolower($user->name))
-            );
-
-            if (! $isOwner) {
-                abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
-            }
+        if (strtolower($user->role) === 'pelanggan' && ! $this->isPelangganOwner($transaksi, $user)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
         return view('transaksi.show', compact('transaksi'));
     }
 
     public function updateStatus(Request $request, $id)
-{
-    $transaksi = Transaksi::findOrFail($id);
-    $statusLama = $transaksi->status;
-    $statusBayarLama = $transaksi->status_bayar;
-    $kode = $transaksi->kode_transaksi ?? $transaksi->kode_order ?? ('#' . $transaksi->id);
+    {
+        if (strtolower(auth()->user()->role) !== 'karyawan') {
+            abort(403, 'Akses Ditolak.');
+        }
 
-    $transaksi->update($request->only(['status', 'status_bayar']));
+        $validated = $request->validate([
+            'status' => 'sometimes|required|in:antrean,dicuci,disetrika,selesai',
+            'status_bayar' => 'sometimes|required|in:belum_bayar,lunas',
+        ]);
 
-    if ($statusLama !== $transaksi->status) {
-        ActivityLog::record(
-            'status',
-            'Orders',
-            "Mengubah status {$kode} dari {$statusLama} menjadi {$transaksi->status}"
-        );
+        $transaksi = Transaksi::findOrFail($id);
+        $statusLama = $transaksi->status;
+        $statusBayarLama = $transaksi->status_bayar;
+        $kode = $transaksi->kode_transaksi ?? ('#'.$transaksi->id);
+
+        if (! empty($validated)) {
+            DB::transaction(function () use ($transaksi, $validated, $statusLama, $statusBayarLama, $kode) {
+                $transaksi->update($validated);
+
+                if ($statusLama !== $transaksi->status) {
+                    ActivityLog::record(
+                        'status',
+                        'Orders',
+                        "Mengubah status {$kode} dari {$statusLama} menjadi {$transaksi->status}"
+                    );
+                }
+
+                if ($statusBayarLama !== $transaksi->status_bayar) {
+                    ActivityLog::record(
+                        'pembayaran',
+                        'Pembayaran',
+                        "Mengubah status bayar {$kode} dari {$statusBayarLama} menjadi {$transaksi->status_bayar}"
+                    );
+                }
+            });
+        }
+
+        return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui!');
     }
-
-    if ($statusBayarLama !== $transaksi->status_bayar) {
-        ActivityLog::record(
-            'pembayaran',
-            'Pembayaran',
-            "Mengubah status bayar {$kode} dari {$statusBayarLama} menjadi {$transaksi->status_bayar}"
-        );
-    }
-
-    return redirect()->back()->with('success', 'Status transaksi berhasil diperbarui!');
-}
 
     public function bayarQris($id)
-{
-    $transaksi = Transaksi::findOrFail($id);
-    $statusBayarLama = $transaksi->status_bayar;
-    $kode = $transaksi->kode_transaksi ?? $transaksi->kode_order ?? ('#' . $transaksi->id);
+    {
+        $transaksi = Transaksi::with('pelanggan')->findOrFail($id);
+        $user = auth()->user();
 
-    $transaksi->update(['status_bayar' => 'lunas']);
+        if (strtolower($user->role) === 'pelanggan' && ! $this->isPelangganOwner($transaksi, $user)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+        }
 
-    if ($statusBayarLama !== 'lunas') {
-        ActivityLog::record(
-            'pembayaran',
-            'Pembayaran',
-            "Mengonfirmasi pembayaran QRIS {$kode} menjadi lunas"
-        );
+        $statusBayarLama = $transaksi->status_bayar;
+        $kode = $transaksi->kode_transaksi ?? ('#'.$transaksi->id);
+
+        if ($statusBayarLama !== 'lunas') {
+            DB::transaction(function () use ($transaksi, $kode) {
+                $transaksi->update(['status_bayar' => 'lunas']);
+
+                ActivityLog::record(
+                    'pembayaran',
+                    'Pembayaran',
+                    "Mengonfirmasi pembayaran QRIS {$kode} menjadi lunas"
+                );
+            });
+        }
+
+        return redirect()->back()->with('success', 'Pembayaran QRIS Berhasil!');
     }
-
-    return redirect()->back()->with('success', 'Pembayaran QRIS Berhasil!');
-}
 
     public function cetakStruk($id)
     {
@@ -264,24 +343,26 @@ if (strtolower(auth()->user()->role) === 'owner') {
     }
 
     public function destroy($id)
-{
-    $userRole = strtolower(auth()->user()->role);
+    {
+        $userRole = strtolower(auth()->user()->role);
         if (! in_array($userRole, ['owner', 'karyawan'])) {
             abort(403, 'Akses Ditolak.');
         }
 
         $transaksi = Transaksi::findOrFail($id);
-        $kode = $transaksi->kode_transaksi ?? ('#' . $transaksi->id);
+        $kode = $transaksi->kode_transaksi ?? ('#'.$transaksi->id);
 
-        $transaksi->delete();
+        DB::transaction(function () use ($transaksi, $kode) {
+            $transaksi->delete();
 
-        ActivityLog::record(
-            'hapus',
-            'Orders',
-            "Menghapus transaksi {$kode}"
-        );
+            ActivityLog::record(
+                'hapus',
+                'Orders',
+                "Menghapus transaksi {$kode}"
+            );
+        });
 
         return redirect()->route('transaksi.index')
             ->with('success', 'Transaksi berhasil dihapus.');
-}
+    }
 }

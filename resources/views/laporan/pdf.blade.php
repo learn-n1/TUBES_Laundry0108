@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="{{ asset('images/Logo1.png') }}">
-    <title>Laporan Keuangan - {{ config('app.name', 'Sistem Laundry') }}</title>
+    <title>Laporan Keuangan - Laundry Shazam</title>
     <style>
         @page {
             size: A4 portrait;
@@ -30,18 +30,23 @@
             width: 100%;
             border-collapse: collapse;
             border-bottom: 2px solid #0f172a;
-            padding-bottom: 12px;
         }
         .header-table td {
             padding-bottom: 12px;
-            vertical-align: middle;
+            vertical-align: bottom;
         }
         .logo-pdf {
-            height: 48px;
+            height: 44px;
             width: auto;
             max-width: 180px;
             object-fit: contain;
             display: block;
+        }
+        .store-info {
+            margin-top: 6px;
+            font-size: 9.5px;
+            color: #334155;
+            line-height: 1.4;
         }
 
         .summary-table {
@@ -88,6 +93,7 @@
             padding: 10px 8px;
             border-bottom: 1px solid #cbd5e1;
             text-align: left;
+            white-space: nowrap;
         }
         .data-table td {
             padding: 9px 8px;
@@ -97,14 +103,18 @@
         .data-table tr:nth-child(even) {
             background-color: #fafafa;
         }
+        .nowrap {
+            white-space: nowrap;
+        }
 
         .badge {
             display: inline-block;
             padding: 3px 8px;
             border-radius: 6px;
-            font-size: 9px;
+            font-size: 8.5px;
             font-weight: 700;
             letter-spacing: 0.3px;
+            white-space: nowrap;
         }
         .badge-lunas {
             background-color: #dcfce7;
@@ -122,7 +132,7 @@
         }
         .signature-box {
             float: right;
-            width: 210px;
+            width: 230px;
             text-align: center;
         }
         .signature-space {
@@ -141,7 +151,7 @@
                 padding: 0;
             }
             .logo-pdf {
-                height: 45px !important;
+                height: 42px !important;
                 width: auto !important;
             }
         }
@@ -158,11 +168,16 @@
     <div class="header-container">
         <table class="header-table">
             <tr>
-                <td>
-                    <img src="{{ asset('images/logo.png') }}" class="logo-pdf" alt="Logo Laundry">
+                <td width="58%">
+                    <img src="{{ asset('images/logo.png') }}" class="logo-pdf" alt="Logo Laundry Shazam">
+                    <div class="store-info">
+                        <strong style="font-size: 12px; color: #0f172a;">Laundry Shazam</strong> &bull; Berdiri sejak 2016<br>
+                        Jl. Rw. Binong No.14A 2, RT.2/RW.10, Lubang Buaya,<br>
+                        Cipayung, Jakarta Timur 13810 &bull; 08.00–20.00 WIB
+                    </div>
                 </td>
-                <td style="text-align: right;">
-                    <strong style="font-size: 15px; color: #0f172a; text-transform: uppercase;">LAPORAN KEUANGAN TRANSAKSI</strong><br>
+                <td width="42%" style="text-align: right;">
+                    <strong style="font-size: 14px; color: #0f172a; text-transform: uppercase;">LAPORAN KEUANGAN TRANSAKSI</strong><br>
                     @if(!empty($startDate) && !empty($endDate))
                         <span style="font-size: 10px; color: #475569;">Periode: {{ date('d/m/Y', strtotime($startDate)) }} - {{ date('d/m/Y', strtotime($endDate)) }}</span><br>
                     @endif
@@ -200,11 +215,11 @@
             <tr>
                 <th width="4%" style="text-align: center;">NO</th>
                 <th width="14%">TGL TRANSAKSI</th>
-                <th width="11%">KODE PESANAN</th>
+                <th width="10%">KODE</th>
                 <th width="17%">PELANGGAN</th>
                 <th width="22%">PAKET LAYANAN</th>
                 <th width="10%">KASIR</th>
-                <th width="10%">STATUS BAYAR</th>
+                <th width="11%">STATUS BAYAR</th>
                 <th width="12%" style="text-align: right;">TOTAL</th>
             </tr>
         </thead>
@@ -212,17 +227,17 @@
             @forelse($transaksi as $index => $t)
                 <tr>
                     <td style="text-align: center; color: #64748b;">{{ $index + 1 }}</td>
-                    <td>{{ $t->created_at->format('d/m/Y H:i') }}</td>
-                    <td><b>#{{ substr($t->kode_transaksi, -5) }}</b></td>
-                    <td><b>{{ $t->pelanggan->nama }}</b></td>
-                    <td>{{ $t->layanan->nama_layanan }} ({{ $t->berat_kg }} kg)</td>
-                    <td style="color: #64748b;">{{ $t->user->name }}</td>
-                    <td>
+                    <td class="nowrap">{{ $t->created_at->format('d/m/Y H:i') }}</td>
+                    <td class="nowrap"><b>#{{ ltrim(substr($t->kode_transaksi, -5), '-') }}</b></td>
+                    <td><b>{{ $t->pelanggan?->nama ?? '-' }}</b></td>
+                    <td>{{ $t->layanan?->nama_layanan ?? '-' }} <span class="nowrap">({{ $t->berat_kg }} kg)</span></td>
+                    <td style="color: #64748b;">{{ $t->user?->name ?? '-' }}</td>
+                    <td class="nowrap">
                         <span class="badge {{ $t->status_bayar == 'lunas' ? 'badge-lunas' : 'badge-belum-bayar' }}">
                             {{ strtoupper(str_replace('_', ' ', $t->status_bayar)) }}
                         </span>
                     </td>
-                    <td style="text-align: right; font-weight: 700;">Rp{{ number_format($t->total_bayar, 0, ',', '.') }}</td>
+                    <td class="nowrap" style="text-align: right; font-weight: 700;">Rp{{ number_format($t->total_bayar, 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
@@ -234,10 +249,11 @@
 
     <div class="signature-section">
         <div class="signature-box">
-            <p style="margin: 0; font-size: 10px; color: #64748b;">Disetujui oleh,</p>
-            <p style="margin: 4px 0 0 0; font-weight: 700; color: #0f172a;">Pemilik / Manajer Laundry</p>
+            <p style="margin: 0; font-size: 10px; color: #64748b;">Jakarta Timur, {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('d F Y') }}</p>
+            <p style="margin: 2px 0 0 0; font-size: 10px; color: #64748b;">Disetujui oleh,</p>
+            <p style="margin: 4px 0 0 0; font-weight: 700; color: #0f172a;">Pemilik Laundry Shazam</p>
             <div class="signature-space"></div>
-            <p style="margin: 0; font-weight: 700; text-decoration: underline;">( ________________________ )</p>
+            <p style="margin: 0; font-weight: 700; text-decoration: underline;">Pak Jawa</p>
         </div>
     </div>
 
